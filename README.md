@@ -149,4 +149,5 @@ Facade *упрощает доступ* к целой группе классов
 #   s w i f t d r o p - m u l t i a p p  
  #   s w i f t d r o p - m u l t i a p p  
  #   s w i f t d r o p - m u l t i a p p  
+ #   s w i f t d r o p - m u l t i a p p  
  
