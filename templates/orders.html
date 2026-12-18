@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{{ t('dash.title') }}{% endblock %}
+{% block content %}
+<h1 class="page-title">{{ t('dash.title') }}</h1>
+<p class="muted subtitle">{{ t('dash.subtitle') }}</p>
+
+<div class="stats">
+  <div class="stat"><span>🧾</span><b>{{ stats.orders }}</b><small>{{ t('dash.orders') }}</small></div>
+  <div class="stat"><span>💰</span><b>{{ stats.revenue|money }}</b><small>{{ t('dash.revenue') }}</small></div>
+  <div class="stat"><span>📡</span><b>{{ stats.events }}</b><small>{{ t('dash.events') }}</small></div>
+  <div class="stat ok"><span>✅</span><b>{{ stats.notif_ok }}</b><small>{{ t('dash.notif_ok') }}</small></div>
+  <div class="stat warn"><span>🔁</span><b>{{ stats.retries }}</b><small>{{ t('dash.retries') }}</small></div>
+  <div class="stat bad"><span>⚠️</span><b>{{ stats.notif_failed }}</b><small>{{ t('dash.notif_failed') }}</small></div>
+</div>
+
+<div class="dash-layout">
+  <div class="card">
+    <h3 class="card-title">{{ t('dash.all_orders') }}</h3>
+    {% if orders %}
+    <table class="table">
+      <thead><tr>
+        <th>{{ t('dash.col.id') }}</th><th>{{ t('dash.col.customer') }}</th>
+        <th>{{ t('dash.col.total') }}</th><th>{{ t('dash.col.status') }}</th><th>{{ t('dash.col.created') }}</th>
+      </tr></thead>
+      <tbody>
+      {% for o in orders %}
+        <tr onclick="location.href='{{ url_for('order_view', order_id=o.id) }}'">
+          <td><a href="{{ url_for('order_view', order_id=o.id) }}">#{{ o.id }}</a></td>
+          <td>{{ o.customer_name }}</td>
+          <td>{{ o.total|money }}</td>
+          <td><span class="status status-{{ o.status }}">{{ t('state.' ~ o.status) }}</span></td>
+          <td class="muted">{{ o.created_at.strftime('%H:%M:%S') }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <div class="empty"><div class="empty-icon">📭</div><p>{{ t('dash.no_orders') }}</p>
+        <a href="{{ url_for('index') }}" class="btn btn-primary">{{ t('cart.empty_cta') }}</a></div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h3 class="card-title"><span class="live-dot"></span> {{ t('dash.event_stream') }}</h3>
+    <div class="events compact">
+      {% for e in events %}
+        <div class="event"><time>{{ e.time.strftime('%H:%M:%S') }}</time><span class="event-type et-{{ e.type.split('.')[0] }}">{{ e.type }}</span><a href="{{ url_for('order_view', order_id=e.order_id) }}">#{{ e.order_id }}</a></div>
+      {% else %}
+        <p class="muted">{{ t('order.empty') }}</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

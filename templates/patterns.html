@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.patterns') }}{% endblock %}
+{% block content %}
+<h1 class="page-title">{{ t('patterns.title') }}</h1>
+<p class="muted subtitle">{{ t('patterns.subtitle') }}</p>
+
+<!-- Architecture diagram -->
+<div class="card arch">
+  <h3 class="card-title">🗺️ {{ t('patterns.arch') }}</h3>
+  <div class="arch-row"><div class="arch-box client">🌐 {{ t('arch.client') }}</div></div>
+  <div class="arch-arrow">↓</div>
+  <div class="arch-row"><div class="arch-box facade">🏛️ {{ t('arch.facade') }} <small>Facade</small></div></div>
+  <div class="arch-arrow">↓</div>
+  <div class="arch-row">
+    <div class="arch-box">🧱 {{ t('arch.builder') }} <small>Builder</small></div>
+    <div class="arch-box">⛓️ {{ t('arch.chain') }} <small>Chain of Responsibility</small></div>
+    <div class="arch-box">🔌 {{ t('arch.payment') }} <small>Adapter</small></div>
+    <div class="arch-box">🚦 {{ t('arch.state') }} <small>State + Strategy</small></div>
+  </div>
+  <div class="arch-arrow">↓ publish()</div>
+  <div class="arch-row"><div class="arch-box bus">📡 {{ t('arch.bus') }} <small>Singleton + Observer</small></div></div>
+  <div class="arch-arrow">↓ notify</div>
+  <div class="arch-row">
+    <div class="arch-box obs">📣 {{ t('arch.notify') }}
+      <small>{{ t('arch.factory') }} → {{ t('arch.decor') }}</small>
+      <div class="arch-chips"><span>✉️</span><span>💬</span><span>🔔</span><span>✈️</span></div>
+    </div>
+    <div class="arch-box obs">📊 {{ t('arch.analytics') }} <small>Observer</small></div>
+    <div class="arch-box obs">🗒️ {{ t('arch.audit') }} <small>Observer</small></div>
+  </div>
+</div>
+
+{% for group in ['creational', 'structural', 'behavioral'] %}
+<section class="section">
+  <h2 class="group-title g-{{ group }}">{{ t('patterns.' ~ group) }}</h2>
+  <div class="grid patterns-grid">
+    {% for p in patterns if p.category == group %}
+    <article class="card pattern g-{{ group }}">
+      <div class="pattern-head">
+        <span class="pattern-icon">{{ p.icon }}</span>
+        <h3>{{ t('pattern.' ~ p.key ~ '.name') }}</h3>
+      </div>
+      <p><b>{{ t('patterns.problem') }}:</b> {{ t('pattern.' ~ p.key ~ '.problem') }}</p>
+      <p><b>{{ t('patterns.solution') }}:</b> {{ t('pattern.' ~ p.key ~ '.solution') }}</p>
+      <p class="where">📁 <code>{{ p.where }}</code></p>
+      <details>
+        <summary>{{ t('patterns.code') }}</summary>
+        <pre><code>{{ p.code }}</code></pre>
+      </details>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endfor %}
+{% endblock %}

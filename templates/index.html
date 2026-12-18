@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <div class="hero-text">
+    <span class="pill">{{ t('hero.badge') }}</span>
+    <h1>{{ t('hero.title') }}</h1>
+    <p class="lead">{{ t('hero.subtitle') }}</p>
+    <div class="hero-buttons">
+      <a href="#catalog" class="btn btn-light">{{ t('hero.cta') }}</a>
+      <a href="{{ url_for('patterns') }}" class="btn btn-ghost">{{ t('hero.cta2') }} →</a>
+    </div>
+    <div class="hero-stats">
+      <div><b>10</b><span>{{ t('hero.stat.patterns') }}</span></div>
+      <div><b>4</b><span>{{ t('hero.stat.channels') }}</span></div>
+      <div><b>{{ stats.events }}</b><span>{{ t('hero.stat.events') }}</span></div>
+    </div>
+  </div>
+
+  <div class="hero-visual">
+    <div class="flow-node node-order">🧾 <span>{{ t('flow.order') }}</span></div>
+    <div class="flow-line"><i></i></div>
+    <div class="flow-node node-bus">📡 <span>{{ t('flow.bus') }}</span></div>
+    <div class="flow-line"><i></i></div>
+    <div class="flow-channels">
+      <div class="flow-chip">✉️ Email</div>
+      <div class="flow-chip">💬 SMS</div>
+      <div class="flow-chip">🔔 Push</div>
+      <div class="flow-chip">✈️ Telegram</div>
+    </div>
+  </div>
+</section>
+
+<section id="catalog" class="section">
+  <div class="section-head">
+    <h2>{{ t('catalog.title') }}</h2>
+    <div class="tabs">
+      {% for key, icon in [('all', '✨'), ('food', '🍽️'), ('pharmacy', '💊')] %}
+        <a href="{{ url_for('index', cat=key) }}#catalog" class="tab {{ 'active' if cat == key }}">{{ icon }} {{ t('cat.' ~ key) }}</a>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="grid products">
+    {% for p in products %}
+    <article class="product {{ p.category }}" id="p-{{ p.id }}">
+      <div class="product-top">
+        <div class="product-emoji">{{ p.emoji }}</div>
+        {% if p.needs_prescription %}<span class="tag tag-rx">Rx · {{ t('product.rx') }}</span>{% endif %}
+      </div>
+      <h3>{{ p.title(lang) }}</h3>
+      <p class="muted">{{ p.description(lang) }}</p>
+      <div class="product-foot">
+        <div>
+          <div class="price">{{ p.price|money }}</div>
+          <small class="muted">{{ t('product.stock', n=p.stock) }}</small>
+        </div>
+        <form method="post" action="{{ url_for('cart_add', pid=p.id) }}">
+          <input type="hidden" name="next" value="{{ url_for('index', cat=cat) }}#p-{{ p.id }}">
+          <button class="btn btn-primary btn-sm" {{ 'disabled' if p.stock <= 0 }}>+ {{ t('product.add') }}</button>
+        </form>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

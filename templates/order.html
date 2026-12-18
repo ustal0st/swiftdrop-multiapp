@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}{{ t('order.title', id=order.id) }}{% endblock %}
+{% block content %}
+<div class="order-head">
+  <div>
+    <h1 class="page-title">{{ t('order.title', id=order.id) }}</h1>
+    <p class="muted">{{ t('order.created_at') }}: {{ order.created_at.strftime('%d.%m.%Y %H:%M:%S') }}
+      · {{ order.delivery.icon }} {{ t('delivery.' ~ order.delivery.key) }}
+      · {{ t('payment.' ~ order.payment_method) }}</p>
+  </div>
+  <span class="status status-{{ order.status }} big">{{ t('state.' ~ order.status) }}</span>
+</div>
+
+<!-- State pattern: timeline -->
+<div class="card">
+  <h3 class="card-title">🚦 {{ t('order.timeline') }}</h3>
+  {% if order.status == 'cancelled' %}
+    <div class="cancel-banner">✕ {{ t('order.cancelled_banner') }}</div>
+  {% endif %}
+  {% set current = flow.index(order.status) if order.status in flow else -1 %}
+  <ol class="timeline">
+    {% for s in flow %}
+      <li class="{{ 'done' if loop.index0 < current }} {{ 'current' if loop.index0 == current }}">
+        <span class="dot">{{ '✓' if loop.index0 < current or order.status == 'delivered' else loop.index }}</span>
+        <span class="label">{{ t('state.' ~ s) }}</span>
+      </li>
+    {% endfor %}
+  </ol>
+  <div class="actions">
+    {% for a in order.actions %}
+      <form method="post" action="{{ url_for('order_action', order_id=order.id, action=a) }}">
+        <button class="btn {{ 'btn-danger' if a == 'cancel' else 'btn-primary' }}">{{ t('action.' ~ a) }}</button>
+      </form>
+    {% else %}
+      <p class="muted">{{ t('order.no_actions') }}</p>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="two-col">
+  <div class="card">
+    <h3 class="card-title">🧾 {{ t('order.items') }}</h3>
+    {% for item in order.items %}
+      <div class="sum-row"><span>{{ item.product.emoji }} {{ item.product.title(lang) }} × {{ item.qty }}</span><b>{{ item.subtotal|money }}</b></div>
+    {% endfor %}
+    <div class="sum-row"><span>{{ t('checkout.delivery_fee') }}</span><b>{{ order.delivery_fee|money if order.delivery_fee else t('checkout.free') }}</b></div>
+    <div class="sum-row total"><span>{{ t('checkout.total') }}</span><b>{{ order.total|money }}</b></div>
+    <div class="customer">
+      <span>👤 {{ order.customer_name }}</span><span>📞 {{ order.phone }}</span>
+      <span>✉️ {{ order.email }}</span>{% if order.address %}<span>📍 {{ order.address }}</span>{% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 class="card-title">🔌 {{ t('order.payments') }}</h3>
+    {% for p in order.payment_attempts %}
+      <div class="log-row">
+        <span class="status {{ 'status-delivered' if p.ok else 'status-cancelled' }}">#{{ p.attempt }}</span>
+        <code>{{ p.message }}</code>
+        <small class="muted">{{ p.txn }}</small>
+      </div>
+    {% else %}
+      <p class="muted">{{ t('order.empty') }}</p>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <h3 class="card-title">📣 {{ t('order.notifications') }}</h3>
+  <div class="notif-list">
+    {% for n in order.notifications|reverse %}
+      <div class="notif {{ 'ok' if n.ok else 'fail' }}">
+        <div class="notif-icon">{{ channel_icons[n.channel] }}</div>
+        <div class="notif-body">
+          <div class="notif-top">
+            <b>{{ t('channel.' ~ n.channel) }}</b>
+            <small class="muted">→ {{ n.to }} · {{ n.time.strftime('%H:%M:%S') }}</small>
+          </div>
+          <div>{{ n.message }}</div>
+          <small class="notif-detail">{{ '✓' if n.ok else '✕' }} {{ n.detail }} · {{ t('order.attempts', n=n.attempts) }}</small>
+        </div>
+      </div>
+    {% else %}
+      <p class="muted">{{ t('order.empty') }}</p>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <h3 class="card-title">📡 {{ t('order.events') }}</h3>
+  <div class="events">
+    {% for e in order.events|reverse %}
+      <div class="event"><time>{{ e.time.strftime('%H:%M:%S') }}</time><span class="event-type et-{{ e.type.split('.')[0] }}">{{ e.type }}</span><code>{{ e.details() }}</code></div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

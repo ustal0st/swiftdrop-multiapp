@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}{{ t('cart.title') }}{% endblock %}
+{% block content %}
+<h1 class="page-title">{{ t('cart.title') }}</h1>
+
+{% if not items %}
+  <div class="card empty">
+    <div class="empty-icon">🛒</div>
+    <p>{{ t('cart.empty') }}</p>
+    <a href="{{ url_for('index') }}" class="btn btn-primary">{{ t('cart.empty_cta') }}</a>
+  </div>
+{% else %}
+<div class="checkout-layout">
+  <div class="checkout-main">
+    <!-- cart items -->
+    <div class="card">
+      {% for p, qty in items %}
+      <div class="cart-row">
+        <div class="cart-emoji {{ p.category }}">{{ p.emoji }}</div>
+        <div class="cart-info">
+          <b>{{ p.title(lang) }}</b>
+          <small class="muted">{{ p.price|money }}{% if p.needs_prescription %} · <span class="tag tag-rx">Rx</span>{% endif %}</small>
+        </div>
+        <div class="qty">
+          <form method="post" action="{{ url_for('cart_update', pid=p.id) }}"><input type="hidden" name="delta" value="-1"><button class="qty-btn">−</button></form>
+          <span>{{ qty }}</span>
+          <form method="post" action="{{ url_for('cart_update', pid=p.id) }}"><input type="hidden" name="delta" value="1"><button class="qty-btn">+</button></form>
+        </div>
+        <div class="cart-sum">{{ (p.price * qty)|money }}</div>
+        <form method="post" action="{{ url_for('cart_update', pid=p.id) }}">
+          <input type="hidden" name="remove" value="1">
+          <button class="icon-btn" title="{{ t('cart.remove') }}">✕</button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- checkout form -->
+    <form id="checkout" method="post" action="{{ url_for('checkout') }}">
+      <div class="card">
+        <h3 class="card-title">👤 {{ t('checkout.contacts') }}</h3>
+        <div class="form-grid">
+          <label>{{ t('checkout.name') }}<input name="name" value="{{ form.name or '' }}" placeholder="Aruzhan"></label>
+          <label>{{ t('checkout.phone') }}<input name="phone" value="{{ form.phone or '' }}" placeholder="+7 701 123 45 67"></label>
+          <label>{{ t('checkout.email') }}<input name="email" value="{{ form.email or '' }}" placeholder="name@mail.kz"></label>
+          <label>{{ t('checkout.address') }}<input name="address" value="{{ form.address or '' }}" placeholder="{{ t('checkout.address_ph') }}"></label>
+        </div>
+        {% if needs_rx %}
+        <div class="rx-box">
+          <label>💉 {{ t('checkout.prescription') }}
+            <input name="prescription" value="{{ form.prescription or '' }}" placeholder="RX-123456">
+          </label>
+          <small>{{ t('checkout.prescription_hint') }}</small>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">🧮 {{ t('checkout.delivery') }}</h3>
+        <div class="option-grid">
+          {% for s in strategies %}
+          {% set fee = s.calculate(subtotal) %}
+          <label class="option">
+            <input type="radio" name="delivery" value="{{ s.key }}" data-fee="{{ fee }}"
+                   {{ 'checked' if (form.delivery or 'standard') == s.key }}>
+            <span class="option-body">
+              <span class="option-icon">{{ s.icon }}</span>
+              <b>{{ t('delivery.' ~ s.key) }}</b>
+              <small class="muted">{{ t('delivery.' ~ s.key ~ '.desc') }}</small>
+              <span class="option-meta">{{ fee|money if fee else t('checkout.free') }} · {{ t('checkout.eta', min=s.eta) }}</span>
+            </span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">🔌 {{ t('checkout.payment') }}</h3>
+        <div class="option-grid three">
+          {% for m in payments %}
+          <label class="option">
+            <input type="radio" name="payment" value="{{ m.key }}" {{ 'checked' if (form.payment or 'card') == m.key }}>
+            <span class="option-body">
+              <span class="option-icon">{{ m.icon }}</span>
+              <b>{{ t('payment.' ~ m.key) }}</b>
+            </span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">📣 {{ t('checkout.channels') }}</h3>
+        <div class="chips">
+          {% for ch in channels %}
+          <label class="chip-check">
+            <input type="checkbox" name="channels" value="{{ ch }}" {{ 'checked' if ch in selected_channels }}>
+            <span>{{ channel_icons[ch] }} {{ t('channel.' ~ ch) }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <aside class="summary card">
+    <h3 class="card-title">{{ t('checkout.summary') }}</h3>
+    <div class="sum-row"><span>{{ t('cart.subtotal') }}</span><b>{{ subtotal|money }}</b></div>
+    <div class="sum-row"><span>{{ t('checkout.delivery_fee') }}</span><b id="fee">—</b></div>
+    <div class="sum-row total"><span>{{ t('checkout.total') }}</span><b id="total">{{ subtotal|money }}</b></div>
+    <button type="submit" form="checkout" class="btn btn-primary btn-block">{{ t('checkout.submit') }} →</button>
+    <p class="hint">⛓️ {{ t('checkout.hint') }}</p>
+  </aside>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // live total: subtotal + fee of the selected delivery strategy
+  const subtotal = {{ subtotal }};
+  const fmt = n => n.toLocaleString('ru-RU').replace(/,/g, ' ') + ' ₸';
+  const free = "{{ t('checkout.free') }}";
+  function recalc() {
+    const sel = document.querySelector('input[name=delivery]:checked');
+    if (!sel) return;
+    const fee = parseInt(sel.dataset.fee, 10);
+    document.getElementById('fee').textContent = fee ? fmt(fee) : free;
+    document.getElementById('total').textContent = fmt(subtotal + fee);
+  }
+  document.querySelectorAll('input[name=delivery]').forEach(r => r.addEventListener('change', recalc));
+  recalc();
+</script>
+{% endblock %}

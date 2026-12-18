@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}404{% endblock %}
+{% block content %}
+<div class="card empty">
+  <div class="empty-icon">🧭</div>
+  <h1 class="page-title">404</h1>
+  <a href="{{ url_for('index') }}" class="btn btn-primary">{{ t('cart.empty_cta') }}</a>
+</div>
+{% endblock %}
